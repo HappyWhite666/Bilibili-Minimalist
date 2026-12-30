@@ -1,13 +1,14 @@
 // ==UserScript==
-// @name         B 站首页 · 只留搜索框
+// @name         Bilibili Minimalist
 // @name:zh-CN   Bilibili Minimalist · B 站极简模式
-// @name:en      Bilibili Minimalist
-// @namespace    local.bilibili.search.only
-// @version      2.2.0
+// @namespace    https://github.com/HappyWhite666/Bilibili-Minimalist
+// @version      2.2.1
 // @description  首页只留搜索框，隐藏视频、番剧、动态和专栏评论区。保留弹幕。
 // @description:en Keep just the search bar on the homepage and hide comment sections without hiding danmaku.
-// @homepageURL  https://github.com/HappyWhite666/Bilibili-Search-Only
-// @supportURL   https://github.com/HappyWhite666/Bilibili-Search-Only/issues
+// @homepageURL  https://github.com/HappyWhite666/Bilibili-Minimalist
+// @supportURL   https://github.com/HappyWhite666/Bilibili-Minimalist/issues
+// @updateURL    https://raw.githubusercontent.com/HappyWhite666/Bilibili-Minimalist/main/Bilibili-Minimalist.user.js
+// @downloadURL  https://raw.githubusercontent.com/HappyWhite666/Bilibili-Minimalist/main/Bilibili-Minimalist.user.js
 // @match        https://www.bilibili.com/*
 // @match        https://bilibili.com/*
 // @match        https://m.bilibili.com/*

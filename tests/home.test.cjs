@@ -4,8 +4,23 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { Script } = require('node:vm');
-const source = readFileSync(join(__dirname, '..', 'Bilibili-Search-Only.user.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'Bilibili-Minimalist.user.js'), 'utf8');
 const script = new Script(source);
+
+test('installation link and userscript metadata use the same repository and file', () => {
+  const repo = 'HappyWhite666/Bilibili-Minimalist';
+  const raw = `https://raw.githubusercontent.com/${repo}/main/Bilibili-Minimalist.user.js`;
+  const header = source.split('// ==/UserScript==')[0];
+  const meta = Object.fromEntries([...header.matchAll(/^\/\/ @(\w+) +(.+)$/gm)].map(m => [m[1], m[2]]));
+  assert.equal(meta.name, 'Bilibili Minimalist');
+  assert.equal(meta.homepageURL, `https://github.com/${repo}`);
+  assert.equal(meta.supportURL, `${meta.homepageURL}/issues`);
+  assert.equal(meta.updateURL, raw);
+  assert.equal(meta.downloadURL, raw);
+  const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes(`[安装脚本](${raw})`));
+  assert.ok(readme.includes(`[反馈问题](${meta.supportURL})`));
+});
 
 // Minimal DOM model. Layout and browser extension injection need a real browser.
 function page(path = 'www.bilibili.com/', mode = '', program = script) {

@@ -4,7 +4,7 @@
 
 ![桌面浅色与深色搜索框示意](preview.svg)
 
-**[安装脚本](https://raw.githubusercontent.com/HappyWhite666/Bilibili-Search-Only/main/Bilibili-Search-Only.user.js)** · [查看源码](Bilibili-Search-Only.user.js) · [反馈问题](https://github.com/HappyWhite666/Bilibili-Search-Only/issues)
+**[安装脚本](https://raw.githubusercontent.com/HappyWhite666/Bilibili-Minimalist/main/Bilibili-Minimalist.user.js)** · [查看源码](Bilibili-Minimalist.user.js) · [反馈问题](https://github.com/HappyWhite666/Bilibili-Minimalist/issues)
 
 ## 安装
 
@@ -12,9 +12,11 @@
 2. 点击上面的「安装脚本」，在脚本管理器中确认安装。
 3. 刷新 [B 站首页](https://www.bilibili.com/)。电脑上可以直接打字，手机上轻触搜索框。
 
-**从 v2.1 升级**　点击原安装链接，确认更新到 v2.2.0，再刷新已经打开的标签页。新版增加了对动态页和个人空间的匹配。为方便原地升级，沿用原文件名和脚本标识，部分管理器仍可能显示「B 站首页 · 只留搜索框」。
+**从 v2.2.0 或更早版本迁移**　仓库和脚本已更名。先在脚本管理器中停用旧版，再点击上方「安装脚本」安装新版，刷新已打开的 B 站页面。旧版可能显示为「B 站首页 · 只留搜索框」或「Bilibili Minimalist」。如果同时看到两份脚本，请核对版本号，只启用 v2.2.1 或更高版本。之前手动改过的开关需要重新设置。
 
-如果链接打开的是源码，复制全文，在脚本管理器中覆盖旧脚本并保存。首次安装可新建脚本。只保留一份启用即可。
+从 v2.2.1 起，安装、更新检查和下载都使用新仓库中的 `Bilibili-Minimalist.user.js`。自动更新取决于脚本管理器的设置。
+
+如果链接打开的是源码，复制全文，在脚本管理器中新建脚本，覆盖默认内容并保存。
 
 ## 两个独立开关
 
