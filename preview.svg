@@ -1,0 +1,25 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 228" width="960" height="228" role="img" aria-labelledby="title">
+  <title id="title">B 站首页搜索框的浅色和深色外观示意</title>
+  <defs>
+    <clipPath id="frame"><rect width="960" height="228" rx="18"/></clipPath>
+    <g id="button">
+      <rect width="70" height="38" rx="19" fill="#007aa5"/>
+      <text x="35" y="25" text-anchor="middle" fill="white" font-weight="600">搜索</text>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)" font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" font-size="16">
+    <path fill="#f8fafc" d="M0 0h480v228H0z"/>
+    <path fill="#13161b" d="M480 0h480v228H480z"/>
+    <g transform="translate(50 86)">
+      <rect width="380" height="48" rx="24" fill="#fff" stroke="#d3dce6"/>
+      <text x="20" y="30" fill="#747d89">搜索哔哩哔哩</text>
+      <use xlink:href="#button" x="305" y="5"/>
+    </g>
+    <g transform="translate(530 86)">
+      <rect width="380" height="48" rx="24" fill="#212731" stroke="#00aeec"/>
+      <text x="20" y="30" fill="#f3f6fb">计算机网络</text>
+      <path stroke="#f3f6fb" d="M103 15v19"/>
+      <use xlink:href="#button" x="305" y="5"/>
+    </g>
+  </g>
+</svg>
