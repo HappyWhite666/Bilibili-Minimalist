@@ -1,16 +1,19 @@
 // ==UserScript==
 // @name         B 站首页 · 只留搜索框
-// @name:en      Bilibili Search Only
+// @name:zh-CN   Bilibili Minimalist · B 站极简模式
+// @name:en      Bilibili Minimalist
 // @namespace    local.bilibili.search.only
-// @version      2.1.0
-// @description  首页只留一个搜索框，回车直达 B 站搜索结果。跟随系统深浅色。
-// @description:en Replace the Bilibili home feed with a single search field.
+// @version      2.2.0
+// @description  首页只留搜索框，隐藏视频、番剧、动态和专栏评论区。保留弹幕。
+// @description:en Keep just the search bar on the homepage and hide comment sections without hiding danmaku.
 // @homepageURL  https://github.com/HappyWhite666/Bilibili-Search-Only
 // @supportURL   https://github.com/HappyWhite666/Bilibili-Search-Only/issues
 // @match        https://www.bilibili.com/*
 // @match        https://bilibili.com/*
 // @match        https://m.bilibili.com/*
 // @match        https://search.bilibili.com/*
+// @match        https://t.bilibili.com/*
+// @match        https://space.bilibili.com/*
 // @run-at       document-start
 // @noframes
 // @grant        none
@@ -18,6 +21,12 @@
 
 (() => {
   'use strict';
+  // 独立开关。改为 false 并刷新页面即可关闭对应功能。
+  const SEARCH_ONLY = true;
+  const HIDE_COMMENTS = true;
+
+  if (window !== window.top) return;
+  const homeHosts = ['www.bilibili.com', 'bilibili.com', 'm.bilibili.com', 'search.bilibili.com'];
   const id = 'bso-search-panel-v2';
   const mobile = location.hostname === 'm.bilibili.com';
   function isHome() {
@@ -25,7 +34,57 @@
       && !location.hash.startsWith('#/')
       && !new URLSearchParams(location.search).has('keyword');
   }
-  if (window !== window.top || !isHome()) return;
+
+  // CSS 会自动覆盖延迟加载的评论。直接隐藏组件宿主，不进入 Shadow DOM。
+  function installCommentFilter() {
+    const styleId = 'bso-hide-comments';
+    const dynamic = ['t.bilibili.com', 'space.bilibili.com'].includes(location.hostname);
+    const content = /^\/(?:video|bangumi|cheese|list|medialist|read|opus|dynamic|audio|festival|blackboard|v\/topic|mooc)(?:\/|$)/;
+    const selectors = [
+      'bili-comments', '#commentapp', '#comment', '#comment-body', '#comment-module',
+      '.comment-container', '.bb-comment', '.bili-comment', '.comment-bilibili-fold',
+      '.bili-dyn-item__comment', '.bili-dyn-item__footer .bili-dyn-action.comment',
+      '.opus-detail-comment', '.opus-comment', '.article-comment',
+      '.bpx-player-video-btn-comment', '.fixed-sidenav-storage-item.comment',
+      'a[href="#comment"]', 'a[href="#commentapp"]',
+    ];
+    if (mobile) {
+      selectors.push('.m-reply', '.m-comment', '.m-video-comment', '.m-video-comment-new',
+        '.m-video-reply', '.reply-list', '.reply-header', '.sub-reply-preview',
+        '#comment-module-wrapper', '.comment-module-show-btn');
+    }
+
+    function update() {
+      const target = document.head || document.documentElement;
+      if (!target) return;
+      const current = document.getElementById(styleId);
+      if (!dynamic && !content.test(location.pathname)) {
+        current?.remove();
+        return;
+      }
+      if (current) return;
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = selectors.join(',\n') + ' { display: none !important; }';
+      target.appendChild(style);
+    }
+    if (document.documentElement) {
+      update();
+    } else {
+      const observer = new MutationObserver(() => {
+        if (!document.documentElement) return;
+        observer.disconnect();
+        update();
+      });
+      observer.observe(document, { childList: true });
+    }
+    document.addEventListener('DOMContentLoaded', update, { once: true });
+    for (const type of ['pageshow', 'popstate', 'hashchange']) window.addEventListener(type, update);
+    window.navigation?.addEventListener('currententrychange', update);
+  }
+
+  if (HIDE_COMMENTS && location.hostname !== 'search.bilibili.com') installCommentFilter();
+  if (!SEARCH_ONLY || !homeHosts.includes(location.hostname) || !isHome()) return;
 
   const theme = matchMedia('(prefers-color-scheme: dark)');
   let panel = null;
@@ -169,7 +228,7 @@
     if (!isHome() || panel || !document.body) return;
     try { mount(); } catch (error) {
       unmount();
-      console.warn('[Bilibili Search Only] 已保留原页面', error);
+      console.warn('[Bilibili Minimalist] 已保留原页面', error);
     }
   }
 

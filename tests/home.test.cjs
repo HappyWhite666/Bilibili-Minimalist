@@ -4,12 +4,17 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { Script } = require('node:vm');
-const script = new Script(readFileSync(join(__dirname, '..', 'Bilibili-Search-Only.user.js'), 'utf8'));
+const source = readFileSync(join(__dirname, '..', 'Bilibili-Search-Only.user.js'), 'utf8');
+const script = new Script(source);
 
 // Minimal DOM model. Layout and browser extension injection need a real browser.
-function page(path = 'www.bilibili.com/', mode = '') {
+function page(path = 'www.bilibili.com/', mode = '', program = script) {
   const location = new URL('https://' + path);
   const events = {};
+  function listen(type, fn) {
+    const previous = events[type];
+    events[type] = () => { previous?.(); fn(); };
+  }
   const theme = {
     matches: false,
     addEventListener(_, fn) { this.paint = fn; },
@@ -18,7 +23,7 @@ function page(path = 'www.bilibili.com/', mode = '') {
   let observer;
   location.assign = href => { location.next = new URL(href); };
   const fetch = async () => 'network';
-  const window = { fetch, addEventListener(type, fn) { events[type] = fn; } };
+  const window = { fetch, addEventListener: listen, navigation: { addEventListener: listen } };
   window.top = mode === 'frame' ? {} : window;
   class Element {
     constructor(tag) {
@@ -50,11 +55,13 @@ function page(path = 'www.bilibili.com/', mode = '') {
   }
   const root = new Element('html');
   const body = new Element('body');
+  const head = new Element('head');
   const document = {
-    documentElement: root,
+    head,
+    documentElement: mode === 'before-root' ? null : root,
     createElement: tag => new Element(tag),
-    getElementById: id => root.children.find(el => el.id === id),
-    addEventListener(type, fn) { events[type] = fn; },
+    getElementById: id => [...head.children, ...root.children].find(el => el.id === id),
+    addEventListener: listen,
   };
   function parseBody() { document.body = body; root.appendChild(body); }
   if (mode !== 'delayed') parseBody();
@@ -63,12 +70,19 @@ function page(path = 'www.bilibili.com/', mode = '') {
     observe() {}
     disconnect() { observer = null; }
   }
-  script.runInNewContext({
+  program.runInNewContext({
     window, document, location, URL, URLSearchParams, Request, Response, MutationObserver,
     matchMedia: () => theme, innerWidth: 390, innerHeight: 844,
     getComputedStyle: () => ({ opacity: '1', visibility: 'visible' }),
     console: { warn() {} },
   });
+  if (mode === 'before-root') {
+    assert.equal(head.children.length, 0);
+    document.documentElement = root;
+    observer();
+    assert.equal(observer, null);
+    events.DOMContentLoaded();
+  }
   if (mode === 'delayed') {
     assert.equal(root.children.length, 0);
     parseBody();
@@ -77,7 +91,7 @@ function page(path = 'www.bilibili.com/', mode = '') {
     events.DOMContentLoaded();
   }
   assert.equal(root.children[0], body);
-  return { root, location, window, fetch, events, theme };
+  return { root, head, location, window, fetch, events, theme };
 }
 
 test('homepages, encoded keywords, blank submissions and mobile routing', () => {
@@ -104,7 +118,7 @@ test('homepages, encoded keywords, blank submissions and mobile routing', () => 
   }
 });
 
-test('video, search, hash routes and frames remain untouched', () => {
+test('no search panel or fetch wrapper on videos, results, hash routes or frames', () => {
   for (const path of ['www.bilibili.com/video/BV1x', 'www.bilibili.com/v/popular/all',
     'm.bilibili.com/search?keyword=test', 'search.bilibili.com/all?keyword=test',
     'search.bilibili.com/?keyword=test', 'www.bilibili.com/#/video']) {
@@ -154,4 +168,50 @@ test('only matching feed GETs while mounted, including Request objects', async (
   assert.equal(await p.window.fetch(feed, {method: 'POST'}), 'network');
   p.root.children[1].remove();
   assert.equal(await p.window.fetch(feed), 'network');
+});
+
+test('comment styles on content pages, without home takeover or network changes', () => {
+  for (const path of ['www.bilibili.com/video/BV1', 'www.bilibili.com/bangumi/play/ep1',
+    'www.bilibili.com/list/watchlater', 'www.bilibili.com/read/cv12', 'www.bilibili.com/opus/123',
+    't.bilibili.com/', 't.bilibili.com/123', 'space.bilibili.com/123/dynamic', 'm.bilibili.com/video/BV1']) {
+    const p = page(path);
+    assert.equal(p.root.children.length, 1);
+    assert.equal(p.window.fetch, p.fetch);
+    assert.equal(p.head.children.length, 1);
+    const [style] = p.head.children;
+    assert.equal(style.tag, 'style');
+    assert.match(style.textContent, /display: none !important/);
+    const rules = style.textContent.split('{')[0].trim().split(',\n');
+    for (const selector of ['bili-comments', '#commentapp', '#comment', '.comment-container',
+      '.bili-dyn-item__footer .bili-dyn-action.comment']) assert.ok(rules.includes(selector));
+    assert.equal(rules.includes('.reply-list'), path.startsWith('m.'));
+    assert.doesNotMatch(style.textContent, /danmaku|danmu|video-desc|video-pod|bili-dyn-item__main|recommend-list/);
+  }
+});
+
+test('early injection, repeated navigation and cleanup outside content pages', () => {
+  const p = page('www.bilibili.com/video/BV2', 'before-root');
+  p.events.pageshow();
+  assert.equal(p.head.children.length, 1);
+  p.location.pathname = '/v/popular/all';
+  p.events.currententrychange();
+  assert.equal(p.head.children.length, 0);
+  p.location.pathname = '/read/cv1';
+  p.events.popstate();
+  assert.equal(p.head.children.length, 1);
+  for (const path of ['www.bilibili.com/', 'www.bilibili.com/v/popular/all',
+    'search.bilibili.com/all?keyword=video', 'www.bilibili.com/videogame']) {
+    assert.equal(page(path).head.children.length, 0);
+  }
+  assert.equal(page('www.bilibili.com/video/BV1', 'frame').head.children.length, 0);
+});
+
+test('the two switches work independently', () => {
+  const noCommentsFilter = new Script(source.replace('HIDE_COMMENTS = true', 'HIDE_COMMENTS = false'));
+  const noHome = new Script(source.replace('SEARCH_ONLY = true', 'SEARCH_ONLY = false'));
+  const video = 'www.bilibili.com/video/BV1';
+  assert.equal(page(video, '', noCommentsFilter).head.children.length, 0);
+  assert.equal(page(undefined, '', noCommentsFilter).root.children.length, 2);
+  assert.equal(page(video, '', noHome).head.children.length, 1);
+  assert.equal(page(undefined, '', noHome).root.children.length, 1);
 });
